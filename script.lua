@@ -1,41 +1,55 @@
 -- ==========================================
--- CHYPS MENU UI (Roblox Script)
+-- CHYPS DA HOOD SCRIPT
 -- ==========================================
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
--- Hapus UI lama kalau ada
-if LocalPlayer.PlayerGui:FindFirstChild("ChypsMenu") then
-    LocalPlayer.PlayerGui.ChypsMenu:Destroy()
-end
+if LocalPlayer.PlayerGui:FindFirstChild("DaHoodMenu") then LocalPlayer.PlayerGui.DaHoodMenu:Destroy() end
+
+local states = {
+    silentAim = false,
+    aimbot = false,
+    godmode = false,
+    speed = 16,
+    aimFOV = 300
+}
 
 -- ==========================================
--- 1. GUI SETUP (Bikin Jendela Menu)
+-- 1. UI SETUP
 -- ==========================================
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "ChypsMenu"
+ScreenGui.Name = "DaHoodMenu"
 ScreenGui.ResetOnSpawn = false
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0, 45, 0, 45)
+ToggleBtn.Position = UDim2.new(0, 20, 0, 20)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+ToggleBtn.Text = "DH"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.GothamBlack
+ToggleBtn.TextSize = 18
+ToggleBtn.Parent = ScreenGui
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 8)
+
 local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 250, 0, 350)
-MainFrame.Position = UDim2.new(0.5, -125, 0.5, -175)
-MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Size = UDim2.new(0, 300, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -150, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 MainFrame.BorderSizePixel = 0
 MainFrame.Active = true
-MainFrame.Draggable = true -- Biar bisa digeser
+MainFrame.Draggable = true
+MainFrame.Visible = false
 MainFrame.Parent = ScreenGui
 Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8)
 
--- Judul Header
 local Header = Instance.new("Frame")
 Header.Size = UDim2.new(1, 0, 0, 40)
-Header.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Header.BackgroundColor3 = Color3.fromRGB(30, 0, 0)
 Header.Parent = MainFrame
 Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 8)
 
@@ -43,14 +57,24 @@ local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -20, 1, 0)
 Title.Position = UDim2.new(0, 10, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "CHYPS MENU"
-Title.TextColor3 = Color3.fromRGB(255, 180, 0)
+Title.Text = "DA HOOD - CHYPS"
+Title.TextColor3 = Color3.fromRGB(255, 50, 50)
 Title.Font = Enum.Font.GothamBold
 Title.TextSize = 16
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Parent = Header
 
--- Container buat isi menu (Tombol)
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 25, 0, 25)
+CloseBtn.Position = UDim2.new(1, -30, 0, 7)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 14
+CloseBtn.Parent = Header
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 4)
+
 local Content = Instance.new("ScrollingFrame")
 Content.Size = UDim2.new(1, -20, 1, -60)
 Content.Position = UDim2.new(0, 10, 0, 50)
@@ -60,41 +84,36 @@ Content.ScrollBarThickness = 2
 Content.Parent = MainFrame
 
 local UIListLayout = Instance.new("UIListLayout")
-UIListLayout.Padding = UDim.new(0, 8)
+UIListLayout.Padding = UDim.new(0, 6)
 UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
 UIListLayout.Parent = Content
 
 -- ==========================================
--- 2. FUNGSI BUAT NAMBAH FITUR
+-- 2. FUNGSI BUILDER UI
 -- ==========================================
-local function getChar()
-    return LocalPlayer.Character
-end
-
-local function createButton(text, callback)
+local function AddToggle(text, stateKey)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 35)
-    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     btn.Font = Enum.Font.Gotham
     btn.TextSize = 13
-    btn.Text = text
+    btn.Text = text .. " [OFF]"
     btn.Parent = Content
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
     
     btn.MouseButton1Click:Connect(function()
-        btn.BackgroundColor3 = Color3.fromRGB(255, 180, 0)
-        task.wait(0.1)
-        btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-        callback()
+        states[stateKey] = not states[stateKey]
+        btn.Text = text .. (states[stateKey] and " [ON]" or " [OFF]")
+        btn.BackgroundColor3 = states[stateKey] and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(30, 30, 30)
     end)
 end
 
-local function createSlider(text, min, max, default, callback)
-    local sliderFrame = Instance.new("Frame")
-    sliderFrame.Size = UDim2.new(1, 0, 0, 50)
-    sliderFrame.BackgroundTransparency = 1
-    sliderFrame.Parent = Content
+local function AddSlider(text, min, max, default, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, 0, 0, 45)
+    frame.BackgroundTransparency = 1
+    frame.Parent = Content
 
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(1, 0, 0, 20)
@@ -104,33 +123,30 @@ local function createSlider(text, min, max, default, callback)
     label.Font = Enum.Font.Gotham
     label.TextSize = 12
     label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = sliderFrame
+    label.Parent = frame
 
     local bar = Instance.new("Frame")
     bar.Size = UDim2.new(1, 0, 0, 5)
     bar.Position = UDim2.new(0, 0, 0, 30)
-    bar.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-    bar.Parent = sliderFrame
+    bar.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    bar.Parent = frame
 
     local fill = Instance.new("Frame")
-    fill.Size = UDim2.new(0, 0, 1, 0)
-    fill.BackgroundColor3 = Color3.fromRGB(255, 180, 0)
+    fill.Size = UDim2.new((default-min)/(max-min), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
     fill.Parent = bar
 
     local dragBtn = Instance.new("TextButton")
     dragBtn.Size = UDim2.new(1, 0, 1, 20)
     dragBtn.BackgroundTransparency = 1
     dragBtn.Text = ""
-    dragBtn.Parent = sliderFrame
+    dragBtn.Parent = frame
     
     dragBtn.MouseButton1Down:Connect(function()
         local dragging = true
         UIS.InputChanged:Connect(function(input)
-            if dragging and input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-                local mouseX = input.Position.X
-                local barAbsPos = bar.AbsolutePosition.X
-                local barAbsSize = bar.AbsoluteSize.X
-                local percent = math.clamp((mouseX - barAbsPos) / barAbsSize, 0, 1)
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                local percent = math.clamp((input.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
                 fill.Size = UDim2.new(percent, 0, 1, 0)
                 local val = math.floor(min + (max - min) * percent)
                 label.Text = text .. ": " .. val
@@ -146,91 +162,114 @@ local function createSlider(text, min, max, default, callback)
 end
 
 -- ==========================================
--- 3. MASUKIN FITUR KE DALAM MENU
+-- 3. FITUR-FITUR
+-- ==========================================
+AddToggle("Silent Aim (Nembak Nembus)", "silentAim")
+AddToggle("Aimbot (Hold Right Click)", "aimbot")
+AddToggle("Godmode (Kebal)", "godmode")
+
+AddSlider("WalkSpeed", 16, 150, 16, function(val)
+    states.speed = val
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = val
+    end
+end)
+
+AddSlider("Aimbot FOV", 50, 500, 300, function(val)
+    states.aimFOV = val
+end)
+
+-- ==========================================
+-- 4. LOGIKA BERJALAN (LOOP)
 -- ==========================================
 
--- Fitur Movement
-createButton("Toggle Fly", function()
-    -- Logika Fly disini
-    local char = getChar()
-    if char and char:FindFirstChild("HumanoidRootPart") then
-        local root = char.HumanoidRootPart
-        local flying = not root:GetAttribute("Flying")
-        root:SetAttribute("Flying", flying)
-        
-        if flying then
-            local bv = Instance.new("BodyVelocity", root)
-            bv.Name = "FlyVel"
-            bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
-            RunService.RenderStepped:Connect(function()
-                if root:GetAttribute("Flying") then
-                    local cam = workspace.CurrentCamera
-                    bv.Velocity = cam.CFrame.LookVector * 50
-                else
-                    if root:FindFirstChild("FlyVel") then root.FlyVel:Destroy() end
-                end
-            end)
-        else
-            if root:FindFirstChild("FlyVel") then root.FlyVel:Destroy() end
+-- Godmode Loop
+RunService.Stepped:Connect(function()
+    if states.godmode then
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChild("Humanoid")
+            if hum then
+                hum.Health = hum.MaxHealth
+            end
+            -- Anti ragdoll / jatuh
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.Velocity = Vector3.zero
+            end
         end
     end
 end)
 
-createButton("Toggle Noclip", function()
-    -- Logika Noclip disini
-    local noclip = not (LocalPlayer:GetAttribute("Noclip") or false)
-    LocalPlayer:SetAttribute("Noclip", noclip)
-    RunService.Stepped:Connect(function()
-        if LocalPlayer:GetAttribute("Noclip") then
-            local char = getChar()
-            if char then
-                for _, v in pairs(char:GetDescendants()) do
-                    if v:IsA("BasePart") and v.CanCollide then
-                        v.CanCollide = false
+-- Speed Loop (Biar nggak reset pas kena damage)
+LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(1)
+    if char:FindFirstChild("Humanoid") then
+        char.Humanoid.WalkSpeed = states.speed
+    end
+end)
+
+-- Aimbot Loop
+local mouse = LocalPlayer:GetMouse()
+RunService.RenderStepped:Connect(function()
+    if states.aimbot and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+        local closest = nil
+        local dist = states.aimFOV
+        
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+                local screenPos, onScreen = Workspace.CurrentCamera:WorldToViewportPoint(p.Character.Head.Position)
+                if onScreen then
+                    local mousePos = UIS:GetMouseLocation()
+                    local d = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+                    if d < dist then
+                        dist = d
+                        closest = p.Character.Head
                     end
                 end
             end
         end
-    end)
-end)
-
--- Fitur Slider (Kecepatan)
-createSlider("WalkSpeed", 16, 200, 16, function(val)
-    local char = getChar()
-    if char and char:FindFirstChild("Humanoid") then
-        char.Humanoid.WalkSpeed = val
+        
+        if closest then
+            Workspace.CurrentCamera.CFrame = CFrame.new(Workspace.CurrentCamera.CFrame.Position, closest.Position)
+        end
     end
 end)
 
-createSlider("JumpPower", 50, 300, 50, function(val)
-    local char = getChar()
-    if char and char:FindFirstChild("Humanoid") then
-        char.Humanoid.JumpPower = val
-        char.Humanoid.UseJumpPower = true
+-- Silent Aim Logic (Needs a Gun Tool)
+RunService.Heartbeat:Connect(function()
+    if states.silentAim then
+        local char = LocalPlayer.Character
+        if char then
+            local tool = char:FindFirstChildOfClass("Tool")
+            if tool and tool:FindFirstChild("Handle") then
+                local closestPlayer = nil
+                local dist = states.aimFOV
+                
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+                        local screenPos, onScreen = Workspace.CurrentCamera:WorldToViewportPoint(p.Character.Head.Position)
+                        if onScreen then
+                            local mousePos = UIS:GetMouseLocation()
+                            local d = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+                            if d < dist then
+                                dist = d
+                                closestPlayer = p.Character.Head
+                            end
+                        end
+                    end
+                end
+
+                -- Paksa tool nembak ke kepala musuh (Bypass raycast)
+                if closestPlayer then
+                    local firePoint = tool.Handle.Position
+                    tool.Handle.CFrame = CFrame.new(firePoint, closestPlayer.Position)
+                end
+            end
+        end
     end
 end)
 
--- Fitur Teleport
-createButton("TP Ke Random Player", function()
-    local players = Players:GetPlayers()
-    local target = players[math.random(1, #players)]
-    if target ~= LocalPlayer and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
-        getChar().HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
-    end
-end)
-
--- Bawah: Tombol Close
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 25, 0, 25)
-CloseBtn.Position = UDim2.new(1, -30, 0, 7)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
-CloseBtn.Text = "X"
-CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 14
-CloseBtn.Parent = Header
-Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 4)
-
-CloseBtn.MouseButton1Click:Connect(function()
-    ScreenGui:Destroy()
-end)
+-- Toggle & Close
+ToggleBtn.MouseButton1Click:Connect(function() MainFrame.Visible = not MainFrame.Visible end)
+CloseBtn.MouseButton1Click:Connect(function() MainFrame.Visible = false end)
